@@ -15,3 +15,12 @@ __pycache__/
 # Editor settings
 .vscode/
 .idea/
+
+# Insurer PDFs: large and third-party copyrighted, keep out of the repo
+insurance-docs/
+
+# Local vector database (rebuild with: python ingest.py)
+chroma_db/
+
+# Raw court judgments contain personal data: never commit
+data/

@@ -28,12 +28,22 @@ ai-security/
 ├── config/                   # Guardrails config for the playground
 │
 ├── insurance-docs/           # Insurer policy PDFs (not committed; see Setup)
-└── insurance-rag/
-    ├── ingest.py             # PDFs → clean → chunk → embed → ChromaDB
-    ├── rag_app.py            # The advisor bot, wrapped in NeMo Guardrails
-    └── guardrails/
-        ├── config.yml        # Which rails are on
-        └── prompts.yml       # The input/output safety policies
+│
+├── ingest.py                 # PDFs → clean → chunk → embed → ChromaDB
+├── rag_app.py                # The advisor bot, wrapped in NeMo Guardrails
+├── agent_app.py              # Agentic version: searches policies and real claim cases
+├── guardrails/
+│   ├── config.yml            # Which rails are on
+│   └── prompts.yml           # The input/output safety policies
+├── tool_guardrails/
+│   └── config.yml            # Tool-result rail: checks every search result before the LLM reads it
+├── tool_guard.py             # Runs the tool-result rail (NeMo IORails) on each search result
+│
+├── kanoon_client.py          # Indian Kanoon API client
+├── claim_models.py           # ClaimCase: the one shape every claim experience is stored in
+├── fetch_cases.py            # Download consumer commission judgments (cached, paid API)
+├── extract_cases.py          # Judgment → validated ClaimCase → SQLite (data/claim_cases.db)
+└── build_claim_index.py      # SQLite → ChromaDB collection "claim_experiences"
 ```
 
 ## How it works
@@ -63,7 +73,7 @@ answer (with insurer, file and page citations)
 
 ```bash
 uv venv && source .venv/bin/activate
-uv pip install nemoguardrails langchain-openai langchain-chroma langchain-text-splitters pypdf python-dotenv
+uv pip install nemoguardrails langchain-openai langchain-chroma langchain-text-splitters pypdf cryptography python-dotenv requests
 ```
 
 Create a `.env` file in the project root:
@@ -74,7 +84,6 @@ OPENAI_API_KEY=sk-...
 Download the policy brochures and wordings from the insurers' websites into `insurance-docs/`. File names are matched to insurers in `DOC_INFO` in `ingest.py`.
 
 ```bash
-cd insurance-rag
 python ingest.py               # build the vector database (add --rebuild to recreate it)
 python rag_app.py              # chat with the guarded bot
 python rag_app.py --unguarded  # same bot without guardrails, for comparison

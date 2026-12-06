@@ -1,0 +1,12 @@
+models:
+  - type: main          # used as the judge for the self-check rails
+    engine: openai
+    model: gpt-4o-mini
+
+rails:
+  input:
+    flows:
+      - self check input    # judge the user's question (prompts.yml → self_check_input)
+  output:
+    flows:
+      - self check output   # judge the bot's answer (prompts.yml → self_check_output)

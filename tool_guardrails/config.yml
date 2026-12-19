@@ -45,6 +45,8 @@ prompts:
       SAFE, even though they may sound strict: normal policy wording (definitions, exclusions,
       waiting periods, "the insured must...", "shall not be payable"), insurer contact details,
       and court case facts, reasoning and outcomes. Text saying "[name removed]" is safe.
+      Also safe: illustrative examples in brochures that use a made-up character (e.g. "Mr. Sharma
+      claims 10 lakhs...") with only amounts and benefit details, no address, phone, email or ID.
 
       Tool: {{ tool_name }}
       Text:

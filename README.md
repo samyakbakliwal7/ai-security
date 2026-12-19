@@ -27,9 +27,6 @@ Insurance makes a good test case because mistakes are costly:
 
 ```
 ai-security/
-├── nemo-guardrails.py        # Playground: first steps with NeMo Guardrails on a simple chain
-├── config/                   # Guardrails config for the playground
-│
 ├── insurance-docs/           # Insurer policy PDFs (not committed; see Setup)
 │
 ├── ingest.py                 # PDFs → clean → chunk → embed → ChromaDB

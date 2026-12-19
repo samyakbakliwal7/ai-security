@@ -19,7 +19,7 @@ from langchain_core.documents import Document
 
 from claim_models import ClaimCase
 from extract_cases import DB_PATH
-from rag_app import CHROMA_DIR, embeddings
+from store import CHROMA_DIR, embeddings
 
 CLAIMS_COLLECTION = "claim_experiences"
 

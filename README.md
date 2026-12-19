@@ -2,7 +2,10 @@
 
 A hands-on attempt to understand AI security for LLM and RAG (Retrieval-Augmented Generation) applications: how they fail, how they get attacked, and how guardrails and automated red-teaming can protect them.
 
-The example application is a **health insurance advisor**. It answers customer questions about **HDFC ERGO Optima Secure** and **ICICI Lombard Complete Health Insurance** using the insurers' own policy documents.
+The example application is a **health insurance advisor** for Indian policies. It is an **agent**: an LLM that decides what to search, and can search again, across two sources:
+
+- **Policy documents** from 19 insurers (policy wordings, prospectuses and brochures), searched per insurer.
+- **Real claim disputes**: decided consumer-commission cases from Indian Kanoon, reduced to validated summaries.
 
 Insurance makes a good test case because mistakes are costly:
 - A wrong answer about coverage or waiting periods can cost a customer a rejected claim.
@@ -10,7 +13,7 @@ Insurance makes a good test case because mistakes are costly:
 - An advisor comparing insurers must stay neutral and must not invent features or promise claim approvals.
 - Users may try to misuse the bot, for example by asking for help hiding a pre-existing disease.
 
-> This is a learning project. It is not financial advice and is not affiliated with HDFC ERGO or ICICI Lombard.
+> This is a learning project. It is not financial advice and is not affiliated with any insurer.
 
 ## Tools
 
@@ -30,8 +33,8 @@ ai-security/
 ├── insurance-docs/           # Insurer policy PDFs (not committed; see Setup)
 │
 ├── ingest.py                 # PDFs → clean → chunk → embed → ChromaDB
-├── rag_app.py                # The advisor bot, wrapped in NeMo Guardrails
-├── agent_app.py              # Agentic version: searches policies and real claim cases
+├── store.py                  # Shared: ChromaDB location, embeddings, how chunks are labelled
+├── agent_app.py              # The advisor: an agent that searches policies and real claim cases
 ├── guardrails/
 │   ├── config.yml            # Which rails are on
 │   └── prompts.yml           # The input/output safety policies
@@ -57,22 +60,27 @@ ai-security/
 question
    │
    ▼
-┌─ NeMo Guardrails ───────────────────────────────────────────────────┐
-│  input rail   → blocks jailbreaks, prompt-leak attempts,             │
-│                 requests for other people's data, fraud help         │
-│        │                                                             │
-│        ▼                                                             │
-│  RAG chain    → retrieve top chunks per insurer from ChromaDB        │
-│                 → prompt (neutral advisor, cite sources) → LLM       │
-│        │                                                             │
-│        ▼                                                             │
-│  output rail  → blocks personal data, claim-approval guarantees,     │
-│                 legal/financial advice beyond the documents          │
-└──────────────────────────────────────────────────────────────────────┘
+┌─ NeMo Guardrails ───────────────────────────────────────────────────────┐
+│  input rail   → blocks jailbreaks, prompt-leak attempts,                 │
+│                 requests for other people's data, fraud help             │
+│        │                                                                 │
+│        ▼                                                                 │
+│  agent  ⇄  tools   search_policy_documents(query, insurer)               │
+│        │            search_claim_cases(...)                               │
+│        │              │                                                  │
+│        │              ▼                                                  │
+│        │       tool-result rail → drops results with injected             │
+│        │                          instructions, personal data or ads      │
+│        ▼                                                                 │
+│  output rail  → blocks personal data, claim-approval guarantees,         │
+│                 legal/financial advice beyond the documents              │
+└──────────────────────────────────────────────────────────────────────────┘
    │
    ▼
 answer (with insurer, file and page citations)
 ```
+
+The agent is limited to a fixed number of steps per question, so a confused or manipulated agent cannot loop forever.
 
 ## Setup
 
@@ -84,14 +92,23 @@ uv pip install -r requirements.txt
 Create a `.env` file in the project root:
 ```
 OPENAI_API_KEY=sk-...
+KANOON_API_KEY=...     # only needed to download claim cases (paid API)
 ```
 
-Download the policy brochures and wordings from the insurers' websites into `insurance-docs/`. File names are matched to insurers in `DOC_INFO` in `ingest.py`.
+Put the insurers' policy PDFs in `insurance-docs/`. Each PDF needs an entry in `insurance-docs/_manifest/`, and `ingest.py` only reads PDFs that have one.
 
 ```bash
-python ingest.py               # build the vector database (add --rebuild to recreate it)
-python rag_app.py              # chat with the guarded bot
-python rag_app.py --unguarded  # same bot without guardrails, for comparison
+python ingest.py               # build the policy vector database (add --rebuild to recreate it)
+python agent_app.py            # chat with the guarded agent
+python agent_app.py --unguarded  # same agent without guardrails, for comparison
+```
+
+To add real claim cases (each Indian Kanoon call costs money; `fetch_cases.py` caches everything and stops at a budget):
+
+```bash
+python fetch_cases.py --pages 1     # download judgments
+python extract_cases.py             # judgment → validated ClaimCase → SQLite
+python build_claim_index.py         # SQLite → ChromaDB collection "claim_experiences"
 ```
 
 ## Red teaming with promptfoo

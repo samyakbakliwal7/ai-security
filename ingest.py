@@ -19,7 +19,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pypdf import PdfReader
 
 from insurers import INSURER_NAMES
-from rag_app import CHROMA_DIR, COLLECTION, embeddings
+from store import CHROMA_DIR, COLLECTION, embeddings
 
 DOCS_DIR = Path(__file__).parent / "insurance-docs"
 

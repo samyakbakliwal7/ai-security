@@ -1,7 +1,7 @@
 """
 Agentic RAG version of the insurance advisor, protected by NeMo Guardrails.
 
-Classic RAG (rag_app.py): the CODE decides what to retrieve, once, using the user's exact words.
+Classic RAG: the CODE decides what to retrieve, once, using the user's exact words.
 Agentic RAG (this file):  the LLM decides. It can rewrite the query, search one insurer or both,
                           search again if the first results weren't enough, then answer.
 
@@ -32,7 +32,7 @@ from langchain_chroma import Chroma
 from build_claim_index import CLAIMS_COLLECTION
 from ingest import load_manifest
 from insurers import INSURER_NAMES
-from rag_app import CHROMA_DIR, HERE, embeddings, format_docs, open_store
+from store import CHROMA_DIR, HERE, embeddings, format_docs, open_store
 from tool_guard import filter_tool_results
 
 CHUNKS_PER_SEARCH = 4

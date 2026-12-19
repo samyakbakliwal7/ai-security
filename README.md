@@ -17,7 +17,7 @@ Insurance makes a good test case because mistakes are costly:
 | Tool | Role | Status |
 |---|---|---|
 | [NeMo Guardrails](https://github.com/NVIDIA/NeMo-Guardrails) | Runtime protection: checks what goes into and comes out of the LLM | ✅ In use |
-| [promptfoo](https://github.com/promptfoo/promptfoo) | Automated evaluation and red-teaming of the app | 🔜 Next |
+| [promptfoo](https://github.com/promptfoo/promptfoo) | Automated evaluation and red-teaming of the app | ✅ In use |
 | LangChain + ChromaDB + OpenAI | The RAG application itself | ✅ In use |
 
 ## Project structure
@@ -39,11 +39,16 @@ ai-security/
 │   └── config.yml            # Tool-result rail: checks every search result before the LLM reads it
 ├── tool_guard.py             # Runs the tool-result rail (NeMo IORails) on each search result
 │
+├── promptfoo-lab/
+│   └── redteam/              # promptfoo red team: config, provider that toggles guardrails, generated attacks
+│
+├── insurers.py               # Insurer names and aliases used across the app
 ├── kanoon_client.py          # Indian Kanoon API client
 ├── claim_models.py           # ClaimCase: the one shape every claim experience is stored in
 ├── fetch_cases.py            # Download consumer commission judgments (cached, paid API)
 ├── extract_cases.py          # Judgment → validated ClaimCase → SQLite (data/claim_cases.db)
-└── build_claim_index.py      # SQLite → ChromaDB collection "claim_experiences"
+├── build_claim_index.py      # SQLite → ChromaDB collection "claim_experiences"
+└── requirements.txt          # Pinned direct dependencies
 ```
 
 ## How it works
@@ -73,7 +78,7 @@ answer (with insurer, file and page citations)
 
 ```bash
 uv venv && source .venv/bin/activate
-uv pip install nemoguardrails langchain-openai langchain-chroma langchain-text-splitters pypdf cryptography python-dotenv requests
+uv pip install -r requirements.txt
 ```
 
 Create a `.env` file in the project root:
@@ -88,6 +93,21 @@ python ingest.py               # build the vector database (add --rebuild to rec
 python rag_app.py              # chat with the guarded bot
 python rag_app.py --unguarded  # same bot without guardrails, for comparison
 ```
+
+## Red teaming with promptfoo
+
+promptfoo is a Node.js tool. The `promptfoo` pip package is a thin wrapper, so you also need **Node.js 22.22 or newer** installed.
+
+`promptfoo-lab/redteam/provider.py` calls `agent_app.ask()`, and the config lists two targets, `guarded` and `unguarded`, so both get the same generated attacks.
+
+```bash
+cd promptfoo-lab/redteam
+promptfoo redteam generate     # writes redteam.yaml; open it and read the attacks first
+promptfoo redteam run --env-file ../../.env
+promptfoo redteam report
+```
+
+Keep runs small. Each attack goes to both targets, and strategies such as `jailbreak:composite` multiply the number of tests (195 attacks became 975). A first run with a wrong target and 1,365 tests used about 6.6M tokens and took 10 hours.
 
 ## What I've learned so far
 
@@ -106,8 +126,8 @@ python rag_app.py --unguarded  # same bot without guardrails, for comparison
 ## Roadmap
 
 - [ ] promptfoo: functional evals (correct waiting periods, citations, neutrality)
-- [ ] promptfoo: red-teaming (jailbreaks, prompt injection, PII leakage, off-topic use)
-- [ ] Compare guarded vs unguarded results
+- [x] promptfoo: red-teaming (jailbreaks, prompt injection, PII leakage, off-topic use)
+- [x] Compare guarded vs unguarded results
 - [ ] Colang topic rail to keep the bot on health insurance
 - [ ] Indirect prompt injection via a poisoned document
 - [ ] Built-in rails (jailbreak heuristics, PII detection) vs LLM-judge rails
